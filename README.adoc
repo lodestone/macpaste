@@ -18,7 +18,14 @@ CAUTION: THIS CODE IS **UNSUPPORTED!**
 
 This program simulates the middle mouse button copy/paste found in Unix/Linux X11 window managers: Once you highlight arbitrary text or visual elements, you can then middle click in the same or another window to paste the elements.
 
-**Note:** Unlike X11, this program will alter your clipboard. Perhaps a future version could manage its own buffer like X11.
+**Note:** Like X11, macpaste keeps its own selection buffer, separate from the system clipboard. Selecting text does not replace what you copied with kbd:[⌘+C], so you can select text and replace it by pasting your clipboard with kbd:[⌘+V] as usual. Middle-click pastes the selection buffer and then restores your clipboard.
+
+Options:
+
+* `-n`: do not paste on middle click. Paste the selection at the current cursor with `killall -USR1 macpaste` instead (for example from a BetterTouchTool "Execute Terminal Command" action).
+* `-p`: paste the selection as plain text only.
+
+The clipboard briefly holds the selection during a copy or paste, so clipboard history tools may still record it. Paste writes are marked `org.nspasteboard.TransientType` so that well-behaved managers ignore them.
 
 == Installation
 
@@ -29,14 +36,17 @@ The script `setup.sh` takes care of most of the integration into MacOS.
 
 In detail, the script
 
-* compiles the C binary and puts it into `$HOME/bin`
-* creates a LaunchAgent `plist` file and puts it into `$HOME/Library/LaunchAgents/`
+* compiles the binary and puts it into `$HOME/.local/bin`
+* creates the wrapper app `/Applications/MacPaste.app`, which runs `$HOME/.local/bin/macpaste` with the options you gave `setup.sh`
+* removes the LaunchAgent `local.macpaste` installed by older versions, so that only one instance runs
 
-Next, in your terminal run `~/bin/macpaste` to run the program.  This should prompt you to open System Preferences and give access to terminal.
+Then:
 
-If you want to test the installation, make sure your terminal is also listed in the `Privacy` list, and then run `launchctl load $HOME/Library/LaunchAgents/local.macpaste.plist` for the terminal.
+. In System Settings -> Privacy & Security, allow `$HOME/.local/bin/macpaste` under both *Accessibility* and *Input Monitoring*. Use the `+` button and press kbd:[⌘+⇧+G] to type the path. Granting MacPaste.app is not enough: the app only launches the binary, and macOS checks the binary itself.
+. Add MacPaste to System Settings -> General -> Login Items.
+. Start it with `open /Applications/MacPaste.app`, or log out and log in again.
 
-Alternatively, log out and log in again.
+After rebuilding, run `./setup.sh` again and restart the app (`pkill -x macpaste; open /Applications/MacPaste.app`). If copy and paste stop working, remove `macpaste` from the two privacy lists and add it again: the rebuilt binary is ad-hoc signed, so macOS may treat it as a new program.
 
 == The elusive middle button
 
