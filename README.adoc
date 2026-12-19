@@ -46,7 +46,7 @@ Then:
 . Add MacPaste to System Settings -> General -> Login Items.
 . Start it with `open /Applications/MacPaste.app`, or log out and log in again.
 
-After rebuilding, run `./setup.sh` again and restart the app (`pkill -x macpaste; open /Applications/MacPaste.app`). If copy and paste stop working, remove `macpaste` from the two privacy lists and add it again: the rebuilt binary is ad-hoc signed, so macOS may treat it as a new program.
+After rebuilding, run `./setup.sh` again and restart the app (`pkill -x macpaste; open /Applications/MacPaste.app`). The permissions survive rebuilds: the `Makefile` signs the binary with a fixed identifier, `com.local.macpaste.bin`, and macOS keeps the grants for any binary at that path that carries it.
 
 == The elusive middle button
 

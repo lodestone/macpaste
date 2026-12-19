@@ -307,6 +307,11 @@ int main (
         default: break;
       }
 
+#ifndef MACPASTE_BUILD
+#define MACPASTE_BUILD "dev"
+#endif
+    NSLog( @"macpaste: build %s starting", MACPASTE_BUILD );
+
     // Listening needs Input Monitoring; posting ⌘C/⌘V needs Accessibility.
     // Without the latter, posted keystrokes are silently dropped, so ask for
     // both up front and log what is missing (see Console.app or `log stream`).
