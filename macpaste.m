@@ -136,9 +136,60 @@ static void clickAt( CGPoint p ) {
   CFRelease( up );
 }
 
+static BOOL elementIsEditable( AXUIElementRef el ) {
+  BOOL editable = NO;
+  CFTypeRef role = NULL;
+  if ( AXUIElementCopyAttributeValue( el, kAXRoleAttribute, &role ) == kAXErrorSuccess && role ) {
+    NSString *r = (__bridge NSString *)role;
+    editable = [r isEqualToString:(__bridge NSString *)kAXTextFieldRole] ||
+               [r isEqualToString:(__bridge NSString *)kAXTextAreaRole]  ||
+               [r isEqualToString:(__bridge NSString *)kAXComboBoxRole];
+    CFRelease( role );
+  }
+  if ( !editable ) {
+    // Web content (contenteditable, rich editors) marks editable nodes this way.
+    CFTypeRef ancestor = NULL;
+    if ( AXUIElementCopyAttributeValue( el, CFSTR( "AXEditableAncestor" ), &ancestor ) == kAXErrorSuccess && ancestor ) {
+      editable = YES;
+      CFRelease( ancestor );
+    }
+  }
+  return editable;
+}
+
+// Is the UI element under this screen point (or one of its near ancestors) editable text?
+static BOOL isEditableAt( CGPoint p ) {
+  static AXUIElementRef systemWide = NULL;
+  if ( !systemWide ) {
+    systemWide = AXUIElementCreateSystemWide();
+    AXUIElementSetMessagingTimeout( systemWide, 0.25 );
+  }
+  AXUIElementRef el = NULL;
+  if ( AXUIElementCopyElementAtPosition( systemWide, p.x, p.y, &el ) != kAXErrorSuccess || !el )
+    return NO;
+
+  BOOL editable = NO;
+  for ( int depth = 0; el && depth < 4 && !editable; depth++ ) {
+    editable = elementIsEditable( el );
+    CFTypeRef parent = NULL;
+    if ( !editable &&
+         AXUIElementCopyAttributeValue( el, kAXParentAttribute, &parent ) != kAXErrorSuccess )
+      parent = NULL;
+    CFRelease( el );
+    el = (AXUIElementRef)parent;
+  }
+  if ( el ) CFRelease( el );
+  return editable;
+}
+
 // Paste the selection buffer. If `event` is given, click there first to
 // position the insertion cursor; otherwise paste at the current cursor.
 static void paste( CGEventRef event ) {
+  // Only click-and-paste into editable text. Elsewhere (links, tabs, ...)
+  // leave the middle click to the app: our extra left click would e.g.
+  // follow a link in the current page while the app opens it in a new tab.
+  if ( event && !isEditableAt( CGEventGetLocation( event ) ) ) return;
+
   finishPending();
   if ( selection.count == 0 ) return;
 
